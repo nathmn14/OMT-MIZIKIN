@@ -1,7 +1,7 @@
 ﻿from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -17,7 +17,7 @@ class SPAStaticFiles(StaticFiles):
             status_code = getattr(exc, "status_code", None)
             if status_code is not None and status_code != 404:
                 raise
-            return await super().get_response("index.html", scope)
+            return await super().get_response("spa.html", scope)
 
 
 app = FastAPI(title=settings.app_name)
@@ -44,6 +44,32 @@ async def startup_event():
     await init_db.seed_data()
 
 frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+
+
+@app.get("/login", include_in_schema=False)
+async def login_page():
+    return FileResponse(frontend_dir / "login.html")
+
+
+@app.get("/register", include_in_schema=False)
+async def register_page():
+    return FileResponse(frontend_dir / "register.html")
+
+
+@app.get("/events/{event_id}/checkout", include_in_schema=False)
+async def checkout_page(event_id: int):
+    return FileResponse(frontend_dir / "checkout.html")
+
+
+@app.get("/events/{event_id}/success", include_in_schema=False)
+async def ticket_success_page(event_id: int):
+    return FileResponse(frontend_dir / "success.html")
+
+
+@app.get("/events/{event_id}", include_in_schema=False)
+async def event_page(event_id: int):
+    return FileResponse(frontend_dir / "event.html")
+
 
 @app.get("/health")
 async def health():
