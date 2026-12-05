@@ -81,6 +81,11 @@ async def organizer_dashboard_page():
     return FileResponse(frontend_dir / "organizer.html")
 
 
+@app.get("/dashboard/verifier", include_in_schema=False)
+async def verifier_dashboard_page():
+    return FileResponse(frontend_dir / "verifier.html")
+
+
 @app.get("/events/{event_id}/checkout", include_in_schema=False)
 async def checkout_page(event_id: int):
     return FileResponse(frontend_dir / "checkout.html")

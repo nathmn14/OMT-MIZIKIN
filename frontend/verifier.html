@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="Espace de vérification des billets MIZIKIN.">
+    <meta name="theme-color" content="#f26645">
+    <title>Espace vérificateur — MIZIKIN</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/mizikin-logo.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-900 text-white antialiased" data-page="verifier">
+    <div id="app" class="loading" aria-live="polite">
+        <div class="min-h-screen flex items-center justify-center"><div class="bg-white rounded-xl shadow-lg p-6 flex items-center gap-4"><div class="spinner" aria-hidden="true"></div><div class="text-slate-800 font-bold">Chargement de MIZIKIN...</div></div></div>
+    </div>
+    <noscript><div class="bg-red-50 border-l-4 border-red-500 p-6 m-4 rounded"><h1 class="text-xl font-bold text-red-700 mb-2">JavaScript est désactivé</h1><p class="text-red-600">Cette plateforme nécessite JavaScript pour fonctionner.</p></div></noscript>
+    <script src="/js/db.js" defer></script>
+    <script src="/js/utils.js" defer></script>
+    <script src="/js/components.js" defer></script>
+    <script src="/js/pages/auth.js" defer></script>
+    <script src="/js/pages/verifier.js" defer></script>
+    <script src="/js/router.js" defer></script>
+</body>
+</html>

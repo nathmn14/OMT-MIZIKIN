@@ -138,3 +138,27 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 
 - Les v?rifications couvrent les routes HTTP, le contrat API et le parsing d'URL ; aucun navigateur automatis? n'est configur? pour les interactions visuelles.
 - L'espace v?rificateur reste ? migrer dans une prochaine ?tape.
+
+
+## ?tape 7 ? Espace v?rificateur
+
+**Statut : termin?e.**
+
+### Changements
+
+- Ajout? `frontend/verifier.html`, document MPA qui ne charge que les couches partag?es, l'authentification et la page v?rificateur. La biblioth?que `html5-qrcode` est charg?e uniquement sur ce document.
+- Ajout? la route documentaire FastAPI `/dashboard/verifier`, tout en gardant les API sous `/api`.
+- Ajout? le document v?rificateur ? la table de navigation MPA. Le passage depuis le SPA historique ouvre son nouveau document ; en quittant l'espace, le routeur arr?te le scanner avant de naviguer.
+
+### V?rifications effectu?es
+
+- `node --check` r?ussi pour `router.js` et `verifier.js` ; `git diff --check` ne rel?ve pas d'erreur de whitespace.
+- Test unitaire des transitions du routeur r?ussi : SPA historique vers l'espace v?rificateur, puis vers l'accueil avec arr?t de la cam?ra.
+- Tests HTTP FastAPI r?ussis : `/dashboard/verifier` sert le document attendu ; les pages organisateur, admin et publique restent accessibles. V?rification des scripts : QR scanner pr?sent, modules admin/organisateur et biblioth?ques inutilis?es absents.
+- Test d'int?gration sur SQLite m?moire : connexion organisateur et v?rificateur, cr?ation d'?v?nement, affectation du v?rificateur, r?cup?ration de ses ?v?nements affect?s, cr?ation et recherche d'un billet, validation du billet et rejet d'une seconde validation (400). Le serveur a ?t? arr?t? ; `backend/omt.db` n'a pas ?t? utilis?.
+
+### Limites et suite
+
+- Les v?rifications portent sur les routes, le routage et les contrats API ; aucun test navigateur automatis? des permissions cam?ra ou du rendu n'est disponible.
+- Pendant l'essai, le backend a r?pondu aux routes de recherche et validation de billet selon leur comportement actuel. Ces routes n'exigent pas de jeton dans le code backend ; ce comportement pr?existant n'a pas ?t? modifi? dans cette migration Frontend et m?rite une revue s?par?e.
+- Les principaux espaces du Frontend sont d?sormais servis comme documents d?di?s ; les routes inconnues gardent le fallback SPA de compatibilit?.

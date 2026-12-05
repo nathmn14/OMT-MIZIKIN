@@ -183,6 +183,7 @@ const Router = {
             'dashboard-orga': 'organizer',
             'create-event': 'organizer-new',
             'manage-event': 'organizer-event',
+            'dashboard-verif': 'verifier',
         };
         const targetDedicatedDocument = dedicatedDocumentByPage[page] || null;
         const switchesDedicatedDocument = targetDedicatedDocument && currentDocument !== targetDedicatedDocument;
@@ -190,7 +191,8 @@ const Router = {
             || currentDocument.startsWith('public-')
             || currentDocument === 'admin'
             || currentDocument === 'admin-users'
-            || currentDocument.startsWith('organizer');
+            || currentDocument.startsWith('organizer')
+            || currentDocument.startsWith('verifier');
         const leavesDedicatedDocument = isDedicatedDocument
             && !targetIsAuthDocument
             && !targetDedicatedDocument;
@@ -198,6 +200,11 @@ const Router = {
 
         // Migrated routes each get a document; other routes keep the legacy SPA.
         if ((switchesDedicatedDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
+            if (currentDocument.startsWith('verifier') && page !== 'dashboard-verif') {
+                try {
+                    if (typeof stopScanner === "function") stopScanner();
+                } catch (e) { }
+            }
             persistNavigationToast(options.flash);
             window.location.assign(nextPath);
             return;
