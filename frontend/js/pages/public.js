@@ -370,8 +370,9 @@ async function processCheckout(e, eventId, type, prix, categoryId) {
         });
 
         saveLastPurchaseForEvent(eventId, tickets);
-        showToast("Paiement reussi", "success");
-        Router.navigate('ticket-success', { eventId, quantity: tickets.length });
+        Router.navigate('ticket-success', { eventId, quantity: tickets.length }, {
+            flash: { message: "Paiement reussi", type: 'success' }
+        });
     } catch (err) {
         showToast(err.message || "Erreur lors du paiement", "error");
     } finally {

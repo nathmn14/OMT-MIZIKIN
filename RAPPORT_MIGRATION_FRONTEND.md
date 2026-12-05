@@ -114,3 +114,27 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 
 - Aucun test visuel dans un navigateur n’est configuré ici.
 - L’espace organisateur et l’espace vérificateur restent à migrer. Ils continueront à fonctionner via le fallback SPA jusqu’à leurs étapes dédiées.
+
+
+## ?tape 6 ? Espace organisateur
+
+**Statut : termin?e.**
+
+### Changements
+
+- Ajout? trois documents MPA : `frontend/organizer.html` pour le tableau de bord, `frontend/organizer-new.html` pour cr?er/modifier un ?v?nement, et `frontend/organizer-event.html` pour g?rer un ?v?nement.
+- Ajout? les routes documentaires FastAPI `/dashboard/organizer`, `/dashboard/organizer/events/new` et `/dashboard/events/{event_id}`. Elles ne changent pas les routes API sous `/api`.
+- ?tendu le routeur pour reconna?tre ces documents et y naviguer. Le formulaire utilise `?event_id=...` en modification ; il r?cup?re l'?v?nement depuis l'API avant de pr?remplir le formulaire.
+- Conserv? les messages de confirmation lors d'un changement de document au moyen de `sessionStorage`, notamment apr?s publication d'un ?v?nement.
+
+### V?rifications effectu?es
+
+- `node --check` r?ussi pour `router.js`, `organizer.js` et `public.js` ; `git diff --check` ne rel?ve pas d'erreur de whitespace.
+- Tests unitaires du routeur r?ussis pour les URL de cr?ation/modification et de gestion, et pour le rejet d'un identifiant invalide.
+- Tests HTTP r?ussis (200, HTML et bon `data-page`) sur le tableau organisateur, le formulaire avec et sans `event_id`, la gestion d'?v?nement, ainsi qu'un contr?le de non-r?gression sur l'admin et la page publique. `/api/events` r?pond toujours en JSON.
+- Test d'int?gration en SQLite m?moire avec connexion organisateur : `/api/auth/me`, liste des ?v?nements, cr?ation, lecture d?taill?e, modification et suppression d'un ?v?nement de test r?ussis. Le serveur temporaire a ?t? arr?t? ; `backend/omt.db` n'a pas ?t? utilis?.
+
+### Limites et suite
+
+- Les v?rifications couvrent les routes HTTP, le contrat API et le parsing d'URL ; aucun navigateur automatis? n'est configur? pour les interactions visuelles.
+- L'espace v?rificateur reste ? migrer dans une prochaine ?tape.

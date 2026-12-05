@@ -103,14 +103,15 @@ function PageDashboardOrga() {
     `;
 }
 
-function PageCreateEvent() {
+function PageCreateEvent(eventData = null) {
     ticketCategories = [];
     uploadedImageUrl = null;
 
     let title = '', date = '', time = '', location = '', desc = '', eventId = null;
 
-    if (Router.currentData && Router.currentData.event) {
-        const e = Router.currentData.event;
+    const eventToEdit = eventData || Router.currentData?.event || null;
+    if (eventToEdit) {
+        const e = eventToEdit;
         eventId = e.id;
         title = e.titre || '';
         date = e.date || '';
@@ -556,14 +557,17 @@ async function publishEvent(e, eventId = null) {
 
         if (eventId) {
             await apiUpdateEvent(eventId, payload);
-            showToast("Evenement mis à jour avec succes", "success");
         } else {
             await apiCreateEvent(payload);
-            showToast("Evenement publie avec succes", "success");
         }
 
         localStorage.removeItem('event_draft');
-        Router.navigate('dashboard-orga');
+        Router.navigate('dashboard-orga', null, {
+            flash: {
+                message: eventId ? "Evenement mis à jour avec succes" : "Evenement publie avec succes",
+                type: 'success'
+            }
+        });
     } catch (err) {
         showToast(err.message || "Erreur lors de l'enregistrement", "error");
     } finally {
@@ -589,13 +593,8 @@ async function deleteEventOrga(eventId) {
     }
 }
 
-async function editEvent(eventId) {
-    try {
-        const event = await apiGetEvent(eventId);
-        Router.navigate('create-event', { event });
-    } catch (err) {
-        showToast("Erreur lors de la récupération de l'événement", "error");
-    }
+function editEvent(eventId) {
+    Router.navigate('create-event', { eventId });
 }
 
 async function exportManagedEvent(eventId, format) {

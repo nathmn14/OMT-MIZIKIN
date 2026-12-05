@@ -66,6 +66,21 @@ async def admin_dashboard_page():
     return FileResponse(frontend_dir / "admin.html")
 
 
+@app.get("/dashboard/organizer/events/new", include_in_schema=False)
+async def organizer_event_form_page():
+    return FileResponse(frontend_dir / "organizer-new.html")
+
+
+@app.get("/dashboard/events/{event_id}", include_in_schema=False)
+async def organizer_event_page(event_id: int):
+    return FileResponse(frontend_dir / "organizer-event.html")
+
+
+@app.get("/dashboard/organizer", include_in_schema=False)
+async def organizer_dashboard_page():
+    return FileResponse(frontend_dir / "organizer.html")
+
+
 @app.get("/events/{event_id}/checkout", include_in_schema=False)
 async def checkout_page(event_id: int):
     return FileResponse(frontend_dir / "checkout.html")

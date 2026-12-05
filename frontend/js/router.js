@@ -17,6 +17,23 @@ function renderLoading(message = "Chargement...") {
     `;
 }
 
+function persistNavigationToast(toast) {
+    if (!toast?.message) return;
+    try {
+        sessionStorage.setItem('omt_navigation_toast', JSON.stringify(toast));
+    } catch (e) { }
+}
+
+function consumeNavigationToast() {
+    try {
+        const raw = sessionStorage.getItem('omt_navigation_toast');
+        if (!raw) return;
+        sessionStorage.removeItem('omt_navigation_toast');
+        const toast = JSON.parse(raw);
+        if (toast?.message) showToast(toast.message, toast.type || 'info');
+    } catch (e) { }
+}
+
 const Router = {
     currentData: null,
     currentPage: 'home',
@@ -45,6 +62,9 @@ const Router = {
             const queryString = query.toString();
             return `/events/${data.eventId}/checkout${queryString ? `?${queryString}` : ''}`;
         }
+        if (page === 'create-event' && data?.eventId) {
+            return `/dashboard/organizer/events/new?event_id=${encodeURIComponent(data.eventId)}`;
+        }
         if ((page === 'success' || page === 'ticket-success') && data?.eventId) {
             return `/events/${data.eventId}/success`;
         }
@@ -65,7 +85,13 @@ const Router = {
         if (cleanPath === '/dashboard/admin') return { page: 'dashboard-admin', data: null };
         if (cleanPath === '/dashboard/admin/users') return { page: 'admin-users', data: null };
         if (cleanPath === '/dashboard/organizer') return { page: 'dashboard-orga', data: null };
-        if (cleanPath === '/dashboard/organizer/events/new') return { page: 'create-event', data: null };
+        if (cleanPath === '/dashboard/organizer/events/new') {
+            const eventId = query.has('event_id') ? Number(query.get('event_id')) : null;
+            return {
+                page: 'create-event',
+                data: { eventId: Number.isInteger(eventId) && eventId > 0 ? eventId : null }
+            };
+        }
         if (cleanPath === '/dashboard/verifier') return { page: 'dashboard-verif', data: null };
 
         let match = cleanPath.match(/^\/events\/(\d+)$/);
@@ -154,13 +180,17 @@ const Router = {
             'ticket-success': 'public-success',
             'dashboard-admin': 'admin',
             'admin-users': 'admin-users',
+            'dashboard-orga': 'organizer',
+            'create-event': 'organizer-new',
+            'manage-event': 'organizer-event',
         };
         const targetDedicatedDocument = dedicatedDocumentByPage[page] || null;
         const switchesDedicatedDocument = targetDedicatedDocument && currentDocument !== targetDedicatedDocument;
         const isDedicatedDocument = isAuthDocument
             || currentDocument.startsWith('public-')
             || currentDocument === 'admin'
-            || currentDocument === 'admin-users';
+            || currentDocument === 'admin-users'
+            || currentDocument.startsWith('organizer');
         const leavesDedicatedDocument = isDedicatedDocument
             && !targetIsAuthDocument
             && !targetDedicatedDocument;
@@ -168,6 +198,7 @@ const Router = {
 
         // Migrated routes each get a document; other routes keep the legacy SPA.
         if ((switchesDedicatedDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
+            persistNavigationToast(options.flash);
             window.location.assign(nextPath);
             return;
         }
@@ -307,7 +338,22 @@ const Router = {
                 app.classList.remove('loading');
                 break;
             case 'create-event':
-                app.innerHTML = PageCreateEvent();
+                if (data?.eventId) {
+                    renderLoading("Chargement de l'evenement...");
+                    try {
+                        const eventForEdit = await apiGetEvent(data.eventId);
+                        const existingEditIndex = OMT_STATE.events.findIndex(event => event.id === eventForEdit.id);
+                        if (existingEditIndex >= 0) OMT_STATE.events[existingEditIndex] = eventForEdit;
+                        else OMT_STATE.events.push(eventForEdit);
+                        app.innerHTML = PageCreateEvent(eventForEdit);
+                    } catch (error) {
+                        showToast("Erreur lors de la récupération de l'événement", "error");
+                        this.navigate('dashboard-orga', null, { replace: true });
+                        return;
+                    }
+                } else {
+                    app.innerHTML = PageCreateEvent();
+                }
                 app.classList.remove('loading');
                 break;
             case 'manage-event':
@@ -349,6 +395,7 @@ const Router = {
         if (typeof hydrateMizikinMotion === "function") {
             setTimeout(() => hydrateMizikinMotion(), 0);
         }
+        consumeNavigationToast();
     },
 
     replaceCurrentRouteData: function (page, data) {
