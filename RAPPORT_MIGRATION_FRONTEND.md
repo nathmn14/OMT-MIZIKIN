@@ -1,0 +1,91 @@
+# Suivi de la migration Frontend MIZIKIN vers une MPA
+
+Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent une base SQLite mémoire afin de ne pas modifier `backend/omt.db`.
+
+## Étape 1 — Audit et état de référence
+
+**Statut : terminé — lecture seule.**
+
+- Cartographiés les documents, scripts, styles, routes Frontend, appels API et dépendances chargées.
+- Confirmé que l’application actuelle est une SPA personnalisée : le routeur manipule `history.pushState`, les vues sont générées dans `#app`, et le serveur renvoie `index.html` pour les routes Frontend non reconnues.
+- Repéré les dépendances importantes entre navigation, état conservé côté client, achat, scanner, exports et fonctions globales/`onclick`.
+- Examiné les scripts de tests backend : plusieurs créent ou modifient des utilisateurs, événements et affectations. Ils ne sont pas lancés sur la base de développement pendant cette étape.
+- État HTTP de référence sur serveur temporaire : `/health`, `/`, `/login`, `/events/1` et `/api/events` répondent en 200 ; l’API retourne du JSON et les routes Frontend retournent le document SPA.
+
+## Étape 2 — Documents séparés pour l’authentification
+
+**Statut : terminé.**
+
+### Changements
+
+- Ajouté `frontend/login.html` et `frontend/register.html`. Ces documents partagent le thème existant et ne chargent que les scripts de données, utilitaires, composants et authentification nécessaires à ces écrans.
+- Ajouté les routes FastAPI `/login` et `/register`, qui servent leurs documents respectifs. Les routes `/api/...` gardent leur préfixe et leur comportement.
+- Adapté le routeur pour effectuer un chargement de document lors d’une navigation entre les documents d’authentification et les autres routes. Les routes non migrées continuent d’utiliser l’application existante.
+- Conservé le rendu des formulaires d’authentification et le style global existants ; aucun changement de règle métier n’a été apporté.
+
+### Vérifications effectuées
+
+- `node --check frontend/js/router.js` : réussi.
+- `node --check frontend/js/pages/auth.js` : réussi.
+- Test unitaire isolé du routeur : `/` → `/login`, `/login` → `/register`, `/register` → tableau de bord organisateur et `/login` → `/` : réussis.
+- Tests HTTP sur serveur FastAPI temporaire : `/login` et `/register` renvoient chacun leur document distinct (200 HTML) ; les chemins de scripts requis sont présents et le script du vérificateur n’est pas chargé sur ces pages.
+- Tests de non-régression HTTP : `/`, `/events/1` et `/js/db.js` restent disponibles ; `/api/events` renvoie toujours du JSON en 200 ; `/api/auth/me` reste en 401 sans authentification.
+- Le serveur de test utilisait `sqlite+aiosqlite:///:memory:` et a été arrêté après vérification. Aucune requête n’a modifié la base du projet.
+- Le client `TestClient` de Starlette ne peut pas être utilisé ici car `httpx2` n’est pas installé ; les vérifications ont été faites via un serveur Uvicorn temporaire et le client HTTP standard Python, sans installer de dépendance.
+
+### Limites et suite
+
+- La vérification navigateur visuelle et la soumission réelle des formulaires ne sont pas couvertes par ces tests HTTP ; les tests confirment le service des documents, des assets et la navigation du routeur.
+- Les tests d’intégration backend existants ne sont pas exécutés ici, car ils écrivent des données dans la base et certains s’appuient sur des comptes de démonstration.
+- Les autres routes Frontend restent sur le fallback SPA. La prochaine étape migrera un autre périmètre, puis répétera les contrôles de navigation, d’assets et de compatibilité API avant de continuer.
+
+## Étape 3 — Accueil public indépendant
+
+**Statut : terminé.**
+
+### Changements
+
+- Transformé `frontend/index.html` en document d’accueil public. Il charge les scripts partagés, l’authentification utilisée par la navigation et les vues publiques, sans charger les modules organisateur, admin ou vérificateur.
+- Conservé l’ancien document complet sous `frontend/spa.html` et indiqué qu’il s’agit du document de compatibilité (`data-page="legacy"`).
+- Changé le fallback statique FastAPI pour servir `spa.html`. Ainsi, les routes non migrées comme `/dashboard/admin` et les URL directes d’événement continuent d’obtenir tous les scripts requis.
+- Ajouté au routeur une règle de frontière : depuis l’accueil MPA, les vues publiques restent dans le document courant ; l’accès aux écrans d’authentification ou aux espaces non migrés charge le document correspondant.
+- Retiré du nouvel accueil le chargement de `html5-qrcode`, `html2canvas` et `html-to-image`. Le scanner est réservé à l’espace vérificateur ; aucun usage JavaScript des deux bibliothèques de capture n’a été trouvé. L’ancien document SPA les conserve jusqu’à la migration de ses pages. À cette étape, `qrcodejs` était gardé pour les billets publics ; il a été limité à la confirmation à l’étape 4.
+
+### Vérifications effectuées
+
+- Syntaxe vérifiée avec `node --check` pour `router.js`, `public.js` et `components.js` ; `git diff --check` ne signale pas d’erreur de whitespace.
+- Test unitaire isolé du routeur : accueil vers connexion/tableau de bord (navigation document), connexion vers inscription/tableau de bord, et accueil vers détail d’événement (rendu conservé dans le document public) : réussis.
+- Tests HTTP avec FastAPI et SQLite mémoire : `/` sert le nouvel accueil public ; `/login` et `/register` servent leurs documents ; `/events/1` et `/dashboard/admin` servent encore le fallback SPA complet.
+- Vérifié aussi les réponses 200 et types attendus de `/css/style.css`, du logo, de `/api/events`, ainsi que le 401 de `/api/auth/me` sans jeton. Le serveur temporaire a été arrêté et la base de développement n’a pas été utilisée.
+
+### Limites et suite
+
+- L’accueil, l’authentification et les routes API ont été testés au niveau HTTP et routeur. Aucun test visuel piloté par navigateur n’est configuré ici.
+- Les pages de paiement, confirmation, organisateur, admin et vérificateur utilisent encore le fallback SPA quand elles sont ouvertes directement. L’étape suivante peut migrer les autres espaces, avec leurs contrôles dédiés.
+
+## Étape 4 — Détail d’événement, paiement et confirmation
+
+**Statut : terminé.**
+
+### Changements
+
+- Ajouté `frontend/event.html`, `frontend/checkout.html` et `frontend/success.html`, chacun avec son entrée de page. La bibliothèque QR est chargée uniquement sur la confirmation, où les billets l’utilisent.
+- Extrait les fonctions d’affichage et de téléchargement des billets de `public.js` vers `frontend/js/pages/ticket.js`. Le document de confirmation et le SPA legacy chargent ce script ; l’accueil, le détail et le paiement ne le chargent pas.
+- Ajouté dans FastAPI les routes documentaires `/events/{event_id}`, `/events/{event_id}/checkout` et `/events/{event_id}/success`. Elles sont distinctes de l’API, qui reste sous `/api`.
+- Le routeur sépare maintenant les documents de l’accueil, du détail, du paiement et de la confirmation. Les passages vers les pages non migrées chargent toujours le document SPA de compatibilité.
+- Le parcours checkout encode le type, le prix affiché, la catégorie et la quantité dans la query string. Au chargement, le routeur récupère l’événement et reprend le prix/type depuis l’événement ou sa catégorie ; il borne aussi la quantité au stock disponible. Les changements de quantité remplacent les paramètres de l’URL sans ajouter d’entrées d’historique.
+- La confirmation recharge les billets associés à l’événement ; elle n’affiche pas par erreur les billets d’un autre événement si le stockage local contient un achat précédent.
+
+### Vérifications effectuées
+
+- Syntaxe JavaScript contrôlée avec `node --check` pour `router.js`, `public.js` et `auth.js` ; `git diff --check` ne relève pas d’erreur de whitespace.
+- Tests unitaires isolés : analyse/sérialisation des paramètres checkout, navigation entre les quatre documents publics, transitions depuis/vers les documents auth et SPA legacy, normalisation du checkout avec le prix/stock serveur, et filtrage des billets de confirmation : réussis.
+- Tests HTTP FastAPI avec SQLite mémoire : les documents `/`, `/events/1`, `/events/1/checkout?...`, `/events/1/success`, `/login` et `/register` répondent en HTML avec le bon identifiant de page.
+- Vérifié la séparation des scripts : l’accueil, le détail et le checkout n’incluent pas `ticket.js` ni QRCode ; la confirmation inclut les deux, et le fallback SPA garde `ticket.js` pour les routes historiques.
+- Test d’intégration API en mémoire : GET des événements et de leur détail, achat fictif d’un billet via `/api/tickets/checkout`, réponse avec ticket, diminution du stock de catégorie, puis vérification que `/api/auth/me` reste en 401 sans jeton : réussis.
+- Le ticket de test et le changement de stock n’existent que dans SQLite mémoire. Le serveur temporaire a été arrêté ; la base `backend/omt.db` n’a pas été utilisée.
+
+### Limites et suite
+
+- Aucun test navigateur visuel n’est configuré ; les transitions sont testées par routeur simulé et par réponses HTTP.
+- La création/gestion d’événements, les tableaux admin, les utilisateurs et le scanner vérificateur sont encore servis par le fallback SPA. Ils restent les prochaines étapes de migration.

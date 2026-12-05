@@ -37,7 +37,13 @@ const Router = {
             return `/events/${data.eventId}`;
         }
         if (page === 'checkout' && data?.eventId) {
-            return `/events/${data.eventId}/checkout`;
+            const query = new URLSearchParams();
+            if (data.type != null) query.set('type', data.type);
+            if (data.prix != null) query.set('prix', data.prix);
+            if (data.categoryId != null) query.set('categoryId', data.categoryId);
+            if (data.quantity != null) query.set('quantity', data.quantity);
+            const queryString = query.toString();
+            return `/events/${data.eventId}/checkout${queryString ? `?${queryString}` : ''}`;
         }
         if ((page === 'success' || page === 'ticket-success') && data?.eventId) {
             return `/events/${data.eventId}/success`;
@@ -49,8 +55,9 @@ const Router = {
         return this.routePaths[page] || '/';
     },
 
-    parsePath: function (pathname) {
+    parsePath: function (pathname, search = window.location.search) {
         const cleanPath = pathname || '/';
+        const query = new URLSearchParams(search || '');
 
         if (cleanPath === '/' || cleanPath === '') return { page: 'home', data: null };
         if (cleanPath === '/login') return { page: 'login', data: null };
@@ -65,7 +72,21 @@ const Router = {
         if (match) return { page: 'event-detail', data: { eventId: Number(match[1]) } };
 
         match = cleanPath.match(/^\/events\/(\d+)\/checkout$/);
-        if (match) return { page: 'checkout', data: { eventId: Number(match[1]) } };
+        if (match) {
+            const price = query.has('prix') ? Number(query.get('prix')) : null;
+            const categoryId = query.has('categoryId') ? Number(query.get('categoryId')) : null;
+            const quantity = query.has('quantity') ? Number(query.get('quantity')) : null;
+            return {
+                page: 'checkout',
+                data: {
+                    eventId: Number(match[1]),
+                    type: query.get('type'),
+                    prix: Number.isFinite(price) ? price : null,
+                    categoryId: Number.isFinite(categoryId) ? categoryId : null,
+                    quantity: Number.isInteger(quantity) && quantity > 0 ? quantity : 1,
+                }
+            };
+        }
 
         match = cleanPath.match(/^\/events\/(\d+)\/success$/);
         if (match) return { page: 'ticket-success', data: { eventId: Number(match[1]) } };
@@ -87,7 +108,7 @@ const Router = {
 
         let initialRoute = null;
         try {
-            const pathRoute = this.parsePath(window.location.pathname);
+            const pathRoute = this.parsePath(window.location.pathname, window.location.search);
             if (pathRoute) {
                 initialRoute = pathRoute;
             } else {
@@ -117,6 +138,34 @@ const Router = {
     },
 
     navigate: async function (page, data = null, options = {}) {
+        const currentPath = `${window.location.pathname || '/'}${window.location.search || ''}`;
+        const nextPath = options.path || this.buildPath(page, data);
+        const authPaths = ['/login', '/register'];
+        const currentDocument = document.body?.dataset.page || 'legacy';
+        const currentPagePath = window.location.pathname || '/';
+        const nextPagePath = nextPath.split('?')[0];
+        const isAuthDocument = currentDocument === 'auth' || authPaths.includes(currentPagePath);
+        const targetIsAuthDocument = authPaths.includes(nextPagePath);
+        const publicDocumentByPage = {
+            home: 'public-home',
+            'event-detail': 'public-event',
+            checkout: 'public-checkout',
+            success: 'public-success',
+            'ticket-success': 'public-success',
+        };
+        const targetPublicDocument = publicDocumentByPage[page] || null;
+        const switchesPublicDocument = targetPublicDocument && currentDocument !== targetPublicDocument;
+        const leavesDedicatedDocument = (isAuthDocument || currentDocument.startsWith('public-'))
+            && !targetIsAuthDocument
+            && !targetPublicDocument;
+        const enteringDedicatedAuthDocument = targetIsAuthDocument && currentDocument !== 'auth';
+
+        // Public and authentication routes each get a document; other routes keep the legacy SPA.
+        if ((switchesPublicDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
+            window.location.assign(nextPath);
+            return;
+        }
+
         const app = document.getElementById('app');
         if (typeof closeMobileMenu === "function") {
             closeMobileMenu();
@@ -132,7 +181,6 @@ const Router = {
 
         if (!this.isHandlingPopState) {
             try {
-                const nextPath = options.path || this.buildPath(page, data);
                 if (options.replace) {
                     window.history.replaceState(routeState, "", nextPath);
                 } else {
@@ -174,11 +222,42 @@ const Router = {
                     const ev = await apiGetEvent(data.eventId);
                     OMT_STATE.events.push(ev);
                 }
-                if (data.prix == null || !data.type) {
+
+                const checkoutEvent = getEventById(data.eventId);
+                let checkoutCategory = null;
+                let checkoutType = null;
+                let checkoutPrice = null;
+                if (checkoutEvent.categories?.length) {
+                    checkoutCategory = checkoutEvent.categories.find(category => category.id === data.categoryId);
+                    if (!checkoutCategory) {
+                        this.navigate('event-detail', { eventId: data.eventId }, { replace: true });
+                        return;
+                    }
+                    checkoutType = checkoutCategory.nom;
+                    checkoutPrice = checkoutCategory.prix;
+                } else {
+                    checkoutType = String(data.type || '').toLowerCase();
+                    if (checkoutType === 'standard') checkoutPrice = checkoutEvent.prix_standard;
+                    else if (checkoutType === 'vip') checkoutPrice = checkoutEvent.prix_vip;
+                    else {
+                        this.navigate('event-detail', { eventId: data.eventId }, { replace: true });
+                        return;
+                    }
+                }
+
+                const checkoutStock = checkoutCategory ? checkoutCategory.stock : checkoutEvent.billets_restants;
+                if (!Number.isFinite(checkoutStock) || checkoutStock < 1) {
                     this.navigate('event-detail', { eventId: data.eventId }, { replace: true });
                     return;
                 }
-                app.innerHTML = PageCheckout(data);
+                const checkoutData = {
+                    ...data,
+                    type: checkoutType,
+                    prix: checkoutPrice,
+                    quantity: Math.min(Math.max(1, Number(data.quantity) || 1), checkoutStock),
+                };
+                this.replaceCurrentRouteData('checkout', checkoutData);
+                app.innerHTML = PageCheckout(checkoutData);
                 app.classList.remove('loading');
                 break;
             case 'success':
@@ -194,9 +273,7 @@ const Router = {
                     const matchingTickets = currentTickets.filter(t => t.event_id === data.eventId);
                     if (matchingTickets.length === 0) {
                         const persisted = loadLastPurchaseForEvent(data.eventId);
-                        if (persisted && persisted.length > 0) {
-                            OMT_STATE.lastPurchase = persisted;
-                        }
+                        OMT_STATE.lastPurchase = Array.isArray(persisted) ? persisted : [];
                     }
                 }
                 app.innerHTML = PageTicketSuccess(data);
@@ -266,6 +343,16 @@ const Router = {
         if (typeof hydrateMizikinMotion === "function") {
             setTimeout(() => hydrateMizikinMotion(), 0);
         }
+    },
+
+    replaceCurrentRouteData: function (page, data) {
+        const routeState = { page, data };
+        const path = this.buildPath(page, data);
+        this.currentData = data;
+        try {
+            sessionStorage.setItem('omt_route', JSON.stringify(routeState));
+            window.history.replaceState(routeState, '', path);
+        } catch (e) { }
     }
 };
 
@@ -275,9 +362,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const state = event.state;
         Router.isHandlingPopState = true;
         try {
-            const pathRoute = Router.parsePath(window.location.pathname);
+            const pathRoute = Router.parsePath(window.location.pathname, window.location.search);
             if (pathRoute) {
-                await Router.navigate(pathRoute.page, pathRoute.data || null, { replace: true, path: window.location.pathname });
+                await Router.navigate(pathRoute.page, pathRoute.data || null, {
+                    replace: true,
+                    path: `${window.location.pathname}${window.location.search || ''}`
+                });
             } else if (state && state.page) {
                 await Router.navigate(state.page, state.data || null, { replace: true });
             } else {
