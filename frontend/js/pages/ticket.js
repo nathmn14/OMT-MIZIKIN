@@ -8,16 +8,6 @@ function escapeTicketHtml(value) {
         .replace(/'/g, "&#39;");
 }
 
-function getAbsoluteAssetUrl(path) {
-    if (!path) return '';
-    if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
-    if (typeof window !== "undefined" && window.location?.origin) {
-        const normalized = path.startsWith('/') ? path : `/${path.replace(/^\.?\//, '')}`;
-        return `${window.location.origin}${normalized}`;
-    }
-    return path;
-}
-
 function getTicketPresentationMeta(ticket) {
     const baseId = Number(ticket?.id || 0);
     const type = String(ticket?.type || 'STANDARD').toUpperCase();

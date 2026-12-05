@@ -89,3 +89,28 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 
 - Aucun test navigateur visuel n’est configuré ; les transitions sont testées par routeur simulé et par réponses HTTP.
 - La création/gestion d’événements, les tableaux admin, les utilisateurs et le scanner vérificateur sont encore servis par le fallback SPA. Ils restent les prochaines étapes de migration.
+
+## Étape 5 — Tableau de bord administrateur et utilisateurs
+
+**Statut : terminé.**
+
+### Changements
+
+- Ajouté `frontend/admin.html` et `frontend/admin-users.html`, avec les entrées de page correspondantes.
+- Ces pages ne chargent que les utilitaires, composants, authentification et modules admin requis. La page utilisateurs charge `admin.js` et `users.js`, car ses actions de rôle, approbation et réinitialisation y sont définies.
+- Ajouté les routes documentaires FastAPI `/dashboard/admin` et `/dashboard/admin/users`. Les URL API sous `/api` restent inchangées.
+- Étendu les transitions du routeur pour que les espaces admin soient des documents distincts et que les passages vers les vues publiques/auth ou les espaces non migrés conservent leur bonne destination.
+- Déplacé `getAbsoluteAssetUrl` dans `utils.js`, désormais partagé par l’admin, le vérificateur legacy et les composants qui affichent le logo.
+
+### Vérifications effectuées
+
+- `node --check` réussi sur `router.js`, `utils.js`, `admin.js` et `users.js` ; `git diff --check` sans erreur de whitespace.
+- Tests unitaires du routeur : accueil → admin, dashboard admin ↔ utilisateurs, admin → organisateur legacy et admin → accueil : réussis.
+- Tests HTTP avec FastAPI et SQLite mémoire : les deux documents admin sont servis avec les bons scripts ; `/dashboard/organizer` continue de servir le SPA legacy ; connexion et événement public restent servis comme avant.
+- Vérification API avec le compte admin de démonstration créé dans la base mémoire : login, lectures `/api/admin/users`, `/api/tickets`, `/api/auth/me` et `/api/events` réussis. Aucune opération d’écriture métier n’a été envoyée.
+- Le serveur temporaire a été arrêté ; la base du dépôt n’a pas été utilisée.
+
+### Limites et suite
+
+- Aucun test visuel dans un navigateur n’est configuré ici.
+- L’espace organisateur et l’espace vérificateur restent à migrer. Ils continueront à fonctionner via le fallback SPA jusqu’à leurs étapes dédiées.

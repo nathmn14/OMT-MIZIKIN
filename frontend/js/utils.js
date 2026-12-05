@@ -16,6 +16,16 @@ function generateQRCode() {
     return 'MIZ-' + Math.random().toString(36).substr(2, 9).toUpperCase();
 }
 
+function getAbsoluteAssetUrl(path) {
+    if (!path) return '';
+    if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
+    if (typeof window !== "undefined" && window.location?.origin) {
+        const normalized = path.startsWith('/') ? path : `/${path.replace(/^\.?\//, '')}`;
+        return `${window.location.origin}${normalized}`;
+    }
+    return path;
+}
+
 function showToast(message, type = "info") {
     let container = document.getElementById("toast-container");
     if (!container) {

@@ -146,22 +146,28 @@ const Router = {
         const nextPagePath = nextPath.split('?')[0];
         const isAuthDocument = currentDocument === 'auth' || authPaths.includes(currentPagePath);
         const targetIsAuthDocument = authPaths.includes(nextPagePath);
-        const publicDocumentByPage = {
+        const dedicatedDocumentByPage = {
             home: 'public-home',
             'event-detail': 'public-event',
             checkout: 'public-checkout',
             success: 'public-success',
             'ticket-success': 'public-success',
+            'dashboard-admin': 'admin',
+            'admin-users': 'admin-users',
         };
-        const targetPublicDocument = publicDocumentByPage[page] || null;
-        const switchesPublicDocument = targetPublicDocument && currentDocument !== targetPublicDocument;
-        const leavesDedicatedDocument = (isAuthDocument || currentDocument.startsWith('public-'))
+        const targetDedicatedDocument = dedicatedDocumentByPage[page] || null;
+        const switchesDedicatedDocument = targetDedicatedDocument && currentDocument !== targetDedicatedDocument;
+        const isDedicatedDocument = isAuthDocument
+            || currentDocument.startsWith('public-')
+            || currentDocument === 'admin'
+            || currentDocument === 'admin-users';
+        const leavesDedicatedDocument = isDedicatedDocument
             && !targetIsAuthDocument
-            && !targetPublicDocument;
+            && !targetDedicatedDocument;
         const enteringDedicatedAuthDocument = targetIsAuthDocument && currentDocument !== 'auth';
 
-        // Public and authentication routes each get a document; other routes keep the legacy SPA.
-        if ((switchesPublicDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
+        // Migrated routes each get a document; other routes keep the legacy SPA.
+        if ((switchesDedicatedDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
             window.location.assign(nextPath);
             return;
         }

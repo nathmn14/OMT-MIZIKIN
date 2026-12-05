@@ -56,6 +56,16 @@ async def register_page():
     return FileResponse(frontend_dir / "register.html")
 
 
+@app.get("/dashboard/admin/users", include_in_schema=False)
+async def admin_users_page():
+    return FileResponse(frontend_dir / "admin-users.html")
+
+
+@app.get("/dashboard/admin", include_in_schema=False)
+async def admin_dashboard_page():
+    return FileResponse(frontend_dir / "admin.html")
+
+
 @app.get("/events/{event_id}/checkout", include_in_schema=False)
 async def checkout_page(event_id: int):
     return FileResponse(frontend_dir / "checkout.html")
