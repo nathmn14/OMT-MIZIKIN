@@ -644,3 +644,7 @@ if (typeof registerPageHandler === "function") {
         }, 0);
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { loadSelectedVerifEvent, saveSelectedVerifEvent, loadVerifScans, saveVerifScans, PageDashboardVerif, renderVerifEventList, loadVerifEvents, selectVerifEvent, changeVerifEvent, renderVerifScanner, ensurePendingScans, updateScanHistory, updateSyncButton, lookupTicket, validateTicket, isSecureForCamera, getSavedCameraId, saveCameraPreference, refreshCameras, pickBestCameraId, startScanner, stopScanner, triggerPhotoScan, scanFromFile, simulateScan, syncOfflineScans });

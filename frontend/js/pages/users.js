@@ -196,3 +196,7 @@ if (typeof registerPageHandler === "function") {
         loadUsersTable();
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { PageUsersAdmin, handleUserSearch, handleRoleFilter, loadUsersTable, renderUsersTable, approveUserInTable, removeUserInTable });

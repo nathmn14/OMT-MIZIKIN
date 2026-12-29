@@ -256,3 +256,7 @@ if (typeof registerPageHandler === "function") {
         app.classList.remove('loading');
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { PageLogin, PageRegister, handleLogin, handleRegister, logout, fillLogin, updatePaymentPlaceholder });

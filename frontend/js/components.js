@@ -130,3 +130,7 @@ function EventCard(event) {
         </div>
     `;
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { MizikinBrand, Navbar, EventCard });

@@ -837,3 +837,7 @@ if (typeof registerPageHandler === "function") {
     registerPageHandler('success', renderTicketSuccessPage);
     registerPageHandler('ticket-success', renderTicketSuccessPage);
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { escapeTicketHtml, getTicketPresentationMeta, buildTicketVisual, PageTicketSuccess, renderQrCodes, downloadQr, waitForTicketAssets, loadCanvasImage, roundedRectPath, drawCoverImage, drawCanvasText, drawCanvasWrappedText, getQrImageDataUrl, renderTicketToCanvas, downloadTicket, downloadAllTickets });

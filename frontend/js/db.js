@@ -512,3 +512,7 @@ if (typeof window !== "undefined") {
         }
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { saveTokens, loadTokens, loadScanQueue, saveScanQueue, setApiBase, normalizeEvent, normalizeTicket, apiFetch, parseDownloadFilename, apiDownload, formatPrice, apiRefreshToken, apiLogin, apiRegister, apiMe, apiListEvents, apiGetEvent, apiCreateEvent, apiDeleteEvent, apiUpdateEvent, apiCheckout, apiLookupTicket, apiVerifyTicket, apiListTickets, apiListPendingUsers, apiListAllUsers, apiApproveUser, apiRejectUser, apiDeleteUser, apiToggleUserApproval, apiUpdateUserRole, apiResetUserPassword, apiListVerifiers, apiListEventVerifiers, apiAddVerifier, apiRemoveVerifier, apiListAssignedEvents, apiExportEventData, getEventById, loadLastPurchase, saveLastPurchaseForEvent, loadLastPurchaseForEvent, isOnline, enqueueScan, flushScanQueue, OMT_STATE });

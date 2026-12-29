@@ -223,7 +223,8 @@ const Router = {
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+async function initRouter() {
+    window.Router = Router;
     window.addEventListener('popstate', async () => {
         const route = Router.parsePath(window.location.pathname, window.location.search);
         if (route) {
@@ -233,6 +234,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     });
+    await Router.init();
+}
 
-    Router.init();
-});
+Object.assign(window, { renderLoading, Router, initRouter });
+export { initRouter, Router };

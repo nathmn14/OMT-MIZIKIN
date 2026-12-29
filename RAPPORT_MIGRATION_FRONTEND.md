@@ -221,3 +221,30 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 - Pour lancer Uvicorn depuis le dossier backend, la cible d’import est app.main:app. Depuis la racine du dépôt, elle est backend.app.main:app. Ne pas ajouter de barre oblique inversée finale à la commande PowerShell.
 
 **Étape 9 achevée.** La suite peut se concentrer sur une validation navigateur visuelle et sur les éventuelles tâches fonctionnelles restantes hors migration MPA.
+
+
+## Étape 11 — Passage aux ES Modules et découplage JS
+
+**Statut : terminée.**
+
+### Changements
+
+- Ajouté frontend/js/main.js comme point d’entrée ES module. Les pages applicatives chargent maintenant une seule balise locale de type module.
+- Remplacé les anciennes balises de scripts locaux dans les 12 documents applicatifs. Les scripts tiers restent uniquement sur les pages qui en ont besoin : QRCode sur la page de billets et html5-qrcode sur le vérificateur.
+- Le point d’entrée charge les couches partagées, puis importe dynamiquement les modules de page requis d’après data-page. Les pages publiques n’importent plus les modules d’administration, organisateur, billets ou vérificateur.
+- Converti le routeur en module et déplacé son démarrage après l’enregistrement des gestionnaires de page, ce qui garantit que le gestionnaire correspondant est prêt avant le premier rendu.
+- Ajouté un pont explicite vers window pour les actions inline déjà présentes dans les gabarits et les appels inter-modules existants. Il maintient les interactions actuelles pendant que les handlers HTML pourront être migrés vers des listeners dans une tâche dédiée.
+- Le backend et les URL/structures de l’API ne sont pas modifiés par cette étape.
+
+### Vérifications
+
+- Syntaxe ESM validée avec node --experimental-default-type=module --check sur les 12 scripts JavaScript.
+- Contrôle des 12 documents applicatifs : chacun charge une seule fois js/main.js en type module ; aucun ne charge encore les scripts applicatifs séparés en mode classique. La page 404 reste sans chargement JS.
+- Test navigateur réel Edge headless, piloté par CDP avec serveur statique et API simulée : rendu confirmé sur l’accueil, la connexion, l’administration des utilisateurs, le vérificateur et la page de billets. Les gestionnaires attendus ont été observés sur chaque document.
+- git diff --check réussi.
+
+### Limites et suite
+
+- Le test navigateur utilise des réponses API simulées afin d’isoler le chargement des modules ; une session de bout en bout avec le backend n’a pas été relancée dans cette étape.
+- Le pont window reste nécessaire aux attributs onclick/onsubmit/onchange générés dans les vues. Le retrait progressif de ces handlers inline est une suite possible pour rendre les imports de chaque module entièrement explicites.
+- L’étape 10 (nettoyage et découpage CSS) reste à faire ; elle a été sautée pour passer directement à cette étape 11.

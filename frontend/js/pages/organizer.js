@@ -754,3 +754,7 @@ if (typeof registerPageHandler === "function") {
         app.classList.remove('loading');
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { PageDashboardOrga, PageCreateEvent, PageManageEvent, addCategory, addCategoryUI, removeCategory, updateCategory, renderCategories, handleImageUpload, showImagePreview, saveDraft, publishEvent, deleteEventOrga, editEvent, exportManagedEvent, loadManageEventVerifiers, renderManageVerifiersList, showAddVerifierModal, confirmAddVerifier, removeVerifierFromEvent });

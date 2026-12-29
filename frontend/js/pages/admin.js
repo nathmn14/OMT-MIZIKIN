@@ -113,6 +113,7 @@ function PageDashboardAdmin() {
 async function loadDashboardData() {
     try {
         allUsers = await apiListAllUsers();
+        window.allUsers = allUsers;
         document.getElementById('total-users-count').textContent = allUsers.length;
         renderQuickPending();
         renderAdminEvents();
@@ -253,6 +254,7 @@ async function exportEventAdmin(eventId, format) {
 async function loadAllUsers() {
     try {
         allUsers = await apiListAllUsers();
+        window.allUsers = allUsers;
         const totalEl = document.getElementById('total-users-count');
         if (totalEl) totalEl.textContent = allUsers.length;
 
@@ -539,3 +541,7 @@ if (typeof registerPageHandler === "function") {
         loadDashboardData();
     });
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { PageDashboardAdmin, loadDashboardData, renderQuickPending, renderAdminEvents, deleteEventAdmin, exportEventAdmin, loadAllUsers, updateUserCounts, switchAdminTab, updateTabStyles, displayUsers, renderUserCard, getRoleBadge, approveUser, rejectUser, toggleUserApproval, showChangeRoleModal, closeRoleModal, changeUserRole, showResetPasswordModal, closePasswordModal, resetUserPassword, allUsers });

@@ -155,3 +155,7 @@ function registerPageHandler(page, handler) {
     if (!page || typeof handler !== "function") return;
     OMT_PAGE_HANDLERS[page] = handler;
 }
+
+
+// Explicit bridge for existing inline actions and cross-module calls.
+Object.assign(window, { formatDate, formatCurrency, generateQRCode, getAbsoluteAssetUrl, showToast, toggleMobileMenu, closeMobileMenu, ensureResponsiveBindings, hydrateTypewriters, hydrateReveals, hydrateMizikinMotion, registerPageHandler, OMT_PAGE_HANDLERS });
