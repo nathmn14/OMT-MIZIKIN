@@ -143,3 +143,15 @@ function hydrateMizikinMotion() {
     hydrateReveals();
     hydrateTypewriters();
 }
+
+const OMT_PAGE_HANDLERS = (typeof window !== "undefined" && window.OMT_PAGE_HANDLERS)
+    ? window.OMT_PAGE_HANDLERS
+    : {};
+if (typeof window !== "undefined") {
+    window.OMT_PAGE_HANDLERS = OMT_PAGE_HANDLERS;
+}
+
+function registerPageHandler(page, handler) {
+    if (!page || typeof handler !== "function") return;
+    OMT_PAGE_HANDLERS[page] = handler;
+}

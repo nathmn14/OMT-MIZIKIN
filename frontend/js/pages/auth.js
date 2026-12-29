@@ -1,4 +1,4 @@
-﻿// ============================================
+// ============================================
 // PAGES AUTHENTIFICATION
 // ============================================
 function PageLogin() {
@@ -243,4 +243,16 @@ function updatePaymentPlaceholder() {
         label.textContent = 'Numero de telephone';
         input.placeholder = 'Ex: +229 01...';
     }
+}
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('login', ({ app }) => {
+        app.innerHTML = PageLogin();
+        app.classList.remove('loading');
+    });
+
+    registerPageHandler('register', ({ app }) => {
+        app.innerHTML = PageRegister();
+        app.classList.remove('loading');
+    });
 }

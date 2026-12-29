@@ -808,3 +808,32 @@ function downloadAllTickets() {
         printWindow.print();
     }, 500);
 }
+
+if (typeof registerPageHandler === "function") {
+    const renderTicketSuccessPage = async ({ app, data }) => {
+        if (data?.eventId && !getEventById(data.eventId)) {
+            try {
+                const event = await apiGetEvent(data.eventId);
+                OMT_STATE.events.push(event);
+            } catch (e) { }
+        }
+
+        if (data?.eventId) {
+            const currentTickets = Array.isArray(OMT_STATE.lastPurchase) ? OMT_STATE.lastPurchase : [];
+            const matchingTickets = currentTickets.filter(ticket => ticket.event_id === data.eventId);
+            if (matchingTickets.length === 0) {
+                const persisted = loadLastPurchaseForEvent(data.eventId);
+                OMT_STATE.lastPurchase = Array.isArray(persisted) ? persisted : [];
+            }
+        }
+
+        app.innerHTML = PageTicketSuccess(data);
+        app.classList.remove('loading');
+        setTimeout(() => {
+            if (typeof renderQrCodes === "function") renderQrCodes();
+        }, 0);
+    };
+
+    registerPageHandler('success', renderTicketSuccessPage);
+    registerPageHandler('ticket-success', renderTicketSuccessPage);
+}

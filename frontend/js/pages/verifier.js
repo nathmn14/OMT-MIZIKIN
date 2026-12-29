@@ -1,4 +1,4 @@
-﻿// ============================================
+// ============================================
 // PAGES VÉRIFICATEUR
 // ============================================
 
@@ -632,5 +632,15 @@ if (typeof window !== "undefined") {
         const status = document.getElementById('net-status');
         if (status) status.textContent = 'Hors ligne';
         updateSyncButton();
+    });
+}
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('dashboard-verif', ({ app }) => {
+        app.innerHTML = PageDashboardVerif();
+        app.classList.remove('loading');
+        setTimeout(() => {
+            if (typeof refreshCameras === "function") refreshCameras();
+        }, 0);
     });
 }

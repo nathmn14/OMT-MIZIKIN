@@ -1,4 +1,4 @@
-﻿// ============================================
+// ============================================
 // PAGES ORGANISATEUR
 // ============================================
 
@@ -707,4 +707,50 @@ async function removeVerifierFromEvent(eventId, userId) {
     } catch (e) {
         showToast(e.message || "Erreur", "error");
     }
+}
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('dashboard-orga', async ({ app, router, renderLoading }) => {
+        renderLoading("Chargement du tableau de bord...");
+        if (!OMT_STATE.currentUser) {
+            try { await apiMe(); } catch (e) { router.navigate('login'); return; }
+        }
+        await apiListEvents(OMT_STATE.currentUser.id);
+        await apiListTickets();
+        app.innerHTML = PageDashboardOrga();
+        app.classList.remove('loading');
+    });
+
+    registerPageHandler('create-event', async ({ app, data, router, renderLoading }) => {
+        if (data?.eventId) {
+            renderLoading("Chargement de l'evenement...");
+            try {
+                const eventForEdit = await apiGetEvent(data.eventId);
+                const existingEditIndex = OMT_STATE.events.findIndex(event => event.id === eventForEdit.id);
+                if (existingEditIndex >= 0) OMT_STATE.events[existingEditIndex] = eventForEdit;
+                else OMT_STATE.events.push(eventForEdit);
+                app.innerHTML = PageCreateEvent(eventForEdit);
+            } catch (error) {
+                showToast("Erreur lors de la récupération de l'événement", "error");
+                router.navigate('dashboard-orga', null, { replace: true });
+                return;
+            }
+        } else {
+            app.innerHTML = PageCreateEvent();
+        }
+        app.classList.remove('loading');
+        renderCategories();
+        if (uploadedImageUrl) showImagePreview(uploadedImageUrl);
+    });
+
+    registerPageHandler('manage-event', async ({ app, data, renderLoading }) => {
+        renderLoading("Chargement de l'evenement...");
+        if (!getEventById(data.eventId)) {
+            const ev = await apiGetEvent(data.eventId);
+            OMT_STATE.events.push(ev);
+        }
+        await apiListTickets(data.eventId);
+        app.innerHTML = PageManageEvent(data.eventId);
+        app.classList.remove('loading');
+    });
 }

@@ -187,3 +187,12 @@ async function removeUserInTable(id) {
         }
     }
 }
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('admin-users', ({ app, renderLoading }) => {
+        renderLoading("Chargement des utilisateurs...");
+        app.innerHTML = PageUsersAdmin();
+        app.classList.remove('loading');
+        loadUsersTable();
+    });
+}

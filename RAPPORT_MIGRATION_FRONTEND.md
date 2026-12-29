@@ -192,3 +192,32 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 
 - Playwright n'étant pas installé dans l'environnement Python local, le rendu visuel réel et les interactions caméra navigateur n'ont pas été pilotés par navigateur headless (tests effectués via simulation DOM Node.js et requêtes HTTP/API réelles).
 - **Prochaine étape recommandée (Étape 9) :** supprimer `frontend/spa.html` et remplacer `SPAStaticFiles` dans `backend/app/main.py` par un service statique strict + page `404.html`, puis alléger `router.js`.
+
+
+## Étape 9 — Suppression du fallback SPA et finalisation du routage MPA
+
+**Statut : terminée.**
+
+### Analyse et changements
+
+- Retiré frontend/spa.html : les pages migrées sont désormais servies comme documents dédiés.
+- Remplacé l’ancien mécanisme SPAStaticFiles par StaticFiles(directory=frontend_dir, html=True) dans backend/app/main.py. Les fichiers absents produisent une 404 HTML à partir de frontend/404.html ; ils ne retombent plus sur l’application SPA.
+- Conservé un gestionnaire /api/{full_path:path} avant le montage statique : une URL API inconnue retourne une 404 JSON sans être transformée en page HTML.
+- Allégé frontend/js/router.js : il analyse et construit les URL, gère l’historique et délègue le rendu aux gestionnaires enregistrés dans window.OMT_PAGE_HANDLERS. Les pages publiques et de succès ont été raccordées au registre ; les gestionnaires existants des autres espaces sont conservés.
+- Gardé l’arrêt du scanner lors de la sortie de l’espace vérificateur ainsi que la persistance des notifications lors d’un changement de document.
+
+### Vérifications effectuées
+
+- node --check réussi sur les 11 fichiers JavaScript de frontend/js.
+- Contrôles de cohérence réussis : présence des gestionnaires de pages publiques et de succès, dispatcher du routeur, page 404.html ; absence de SPAStaticFiles et de spa.html.
+- git diff --check réussi.
+- Tests HTTP d’intégration réussis avec base SQLite en mémoire : les 12 routes documentaires testées renvoient 200 avec leur bon data-page ; une route inconnue renvoie la page 404 HTML avec le statut 404 ; une route /api inconnue renvoie le JSON {"detail":"Not Found"} avec le statut 404 ; /api/events et /health répondent correctement. La base persistante backend/omt.db n’a pas été utilisée.
+- Tests Node de routage et de gestionnaires réussis : correspondance des routes, transitions MPA, enregistrement et dispatch des 13 gestionnaires, arrêt du scanner, validation du panier selon le stock retourné par l’API et filtrage des billets par événement.
+
+### Limites
+
+- Le serveur a été lancé pour les essais avec un shim d’import temporaire qui charge les modules Python de repli livrés avec SQLAlchemy. Dans cet environnement Windows, la politique d’exécution bloque l’extension native SQLAlchemy _cyext ; ce blocage concerne l’environnement de test, pas une modification apportée au projet. Aucun shim ni changement d’environnement n’a été conservé.
+- Aucun navigateur headless n’est configuré ; les tests couvrent les routes HTTP/API et le comportement du routeur, mais pas un parcours visuel complet avec navigateur.
+- Pour lancer Uvicorn depuis le dossier backend, la cible d’import est app.main:app. Depuis la racine du dépôt, elle est backend.app.main:app. Ne pas ajouter de barre oblique inversée finale à la commande PowerShell.
+
+**Étape 9 achevée.** La suite peut se concentrer sur une validation navigateur visuelle et sur les éventuelles tâches fonctionnelles restantes hors migration MPA.

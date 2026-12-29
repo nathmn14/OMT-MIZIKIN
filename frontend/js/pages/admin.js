@@ -1,4 +1,4 @@
-﻿// ============================================
+// ============================================
 // PAGES ADMIN
 // ============================================
 
@@ -527,4 +527,15 @@ async function resetUserPassword(userId) {
     } catch (err) {
         showToast(err.message || "Erreur lors de la reinitialisation", "error");
     }
+}
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('dashboard-admin', async ({ app, renderLoading }) => {
+        renderLoading("Chargement admin...");
+        await apiListEvents();
+        await apiListTickets();
+        app.innerHTML = PageDashboardAdmin();
+        app.classList.remove('loading');
+        loadDashboardData();
+    });
 }

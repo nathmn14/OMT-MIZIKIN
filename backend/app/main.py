@@ -4,20 +4,8 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
 from app.api.router import api_router
-
-
-class SPAStaticFiles(StaticFiles):
-    async def get_response(self, path: str, scope):
-        try:
-            return await super().get_response(path, scope)
-        except (FileNotFoundError, StarletteHTTPException) as exc:
-            status_code = getattr(exc, "status_code", None)
-            if status_code is not None and status_code != 404:
-                raise
-            return await super().get_response("spa.html", scope)
 
 
 app = FastAPI(title=settings.app_name)
@@ -105,8 +93,18 @@ async def event_page(event_id: int):
 async def health():
     return {"status": "ok", "name": settings.app_name}
 
+
+@app.api_route(
+    "/api/{full_path:path}",
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
+    include_in_schema=False,
+)
+async def api_not_found(full_path: str):
+    return JSONResponse({"detail": "Not Found"}, status_code=404)
+
+
 if frontend_dir.is_dir():
-    app.mount("/", SPAStaticFiles(directory=frontend_dir, html=True), name="frontend")
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
 else:
     @app.get("/")
     async def root():

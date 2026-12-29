@@ -380,3 +380,73 @@ async function processCheckout(e, eventId, type, prix, categoryId) {
         btn.textContent = "Confirmer et Payer";
     }
 }
+
+if (typeof registerPageHandler === "function") {
+    registerPageHandler('home', async ({ app, renderLoading }) => {
+        renderLoading("Chargement des evenements...");
+        await apiListEvents();
+        app.innerHTML = PageHome();
+        app.classList.remove('loading');
+    });
+
+    registerPageHandler('event-detail', async ({ app, data, renderLoading }) => {
+        renderLoading("Chargement de l'evenement...");
+        const event = await apiGetEvent(data.eventId);
+        const index = OMT_STATE.events.findIndex(item => item.id === event.id);
+        if (index >= 0) OMT_STATE.events[index] = event;
+        else OMT_STATE.events.push(event);
+        app.innerHTML = PageEventDetail(data.eventId);
+        app.classList.remove('loading');
+    });
+
+    registerPageHandler('checkout', async ({ app, data, router, renderLoading }) => {
+        renderLoading("Preparation du paiement...");
+        if (!data?.eventId) {
+            router.navigate('home', null, { replace: true });
+            return;
+        }
+
+        if (!getEventById(data.eventId)) {
+            const event = await apiGetEvent(data.eventId);
+            OMT_STATE.events.push(event);
+        }
+
+        const event = getEventById(data.eventId);
+        let category = null;
+        let type = null;
+        let price = null;
+        if (event.categories?.length) {
+            category = event.categories.find(item => item.id === data.categoryId);
+            if (!category) {
+                router.navigate('event-detail', { eventId: data.eventId }, { replace: true });
+                return;
+            }
+            type = category.nom;
+            price = category.prix;
+        } else {
+            type = String(data.type || '').toLowerCase();
+            if (type === 'standard') price = event.prix_standard;
+            else if (type === 'vip') price = event.prix_vip;
+            else {
+                router.navigate('event-detail', { eventId: data.eventId }, { replace: true });
+                return;
+            }
+        }
+
+        const stock = category ? category.stock : event.billets_restants;
+        if (!Number.isFinite(stock) || stock < 1) {
+            router.navigate('event-detail', { eventId: data.eventId }, { replace: true });
+            return;
+        }
+
+        const checkoutData = {
+            ...data,
+            type,
+            prix: price,
+            quantity: Math.min(Math.max(1, Number(data.quantity) || 1), stock),
+        };
+        router.replaceCurrentRouteData('checkout', checkoutData);
+        app.innerHTML = PageCheckout(checkoutData);
+        app.classList.remove('loading');
+    });
+}
