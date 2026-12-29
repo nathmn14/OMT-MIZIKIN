@@ -162,3 +162,33 @@ Ce document est mis à jour à la fin de chaque étape. Les tests HTTP utilisent
 - Les v?rifications portent sur les routes, le routage et les contrats API ; aucun test navigateur automatis? des permissions cam?ra ou du rendu n'est disponible.
 - Pendant l'essai, le backend a r?pondu aux routes de recherche et validation de billet selon leur comportement actuel. Ces routes n'exigent pas de jeton dans le code backend ; ce comportement pr?existant n'a pas ?t? modifi? dans cette migration Frontend et m?rite une revue s?par?e.
 - Les principaux espaces du Frontend sont d?sormais servis comme documents d?di?s ; les routes inconnues gardent le fallback SPA de compatibilit?.
+
+
+## Étape 8 — Correction des bugs fonctionnels et stabilisation MPA
+
+**Statut : terminée.**
+
+### Changements
+
+- **`PageCreateEvent` (`frontend/js/pages/organizer.js`, `frontend/js/router.js`) :** supprimé la balise `<script>` embarquée dans le template HTML (qui n'était pas exécutée via `innerHTML`), copié `e.categories` pour éviter toute mutation du cache en mémoire, et déplacé l'appel à `renderCategories()` et `showImagePreview(uploadedImageUrl)` directement dans le cycle de rendu de `Router.navigate` (`case 'create-event'`).
+- **Rafraîchissement Admin (`frontend/js/pages/admin.js`, `frontend/js/pages/users.js`) :** sécurisé `loadAllUsers()` et `updateUserCounts()` contre les éléments DOM absents selon la page (`admin.html` vs `admin-users.html`), et ajouté le rafraîchissement effectif de `#quick-pending-list` (`renderQuickPending`) et `#users-list-body` (`renderUsersTable`). Supprimé le double rechargement redondant dans `approveUserInTable`.
+- **Menu mobile Admin (`frontend/js/components.js`) :** ajouté le bouton `Utilisateurs` dans `#mobile-menu` lorsque `user.role === 'admin'`, aligné sur la barre desktop.
+- **Persistance de session Vérificateur (`frontend/js/pages/verifier.js`, `frontend/js/pages/auth.js`) :** persisté `_selectedVerifEvent` (`omt_verif_selected_event`) et l'historique de séance `OMT_STATE.scans` (`omt_verif_scans`) dans `sessionStorage` afin de survivre au rechargement (F5) ; ajouté le nettoyage lors de `changeVerifEvent()` et `logout()`.
+- **Cohérence MPA Connexion / Inscription (`frontend/login.html`, `frontend/register.html`, `frontend/js/router.js`) :** attribué `data-page="login"` et `data-page="register"` respectivement, et ajouté `login` / `register` dans `dedicatedDocumentByPage` pour effectuer un vrai changement de document entre `/login` et `/register`.
+
+### Vérifications effectuées
+
+- `node --check` réussi sur les 11 scripts Frontend (`db.js`, `utils.js`, `components.js`, `router.js`, `auth.js`, `public.js`, `ticket.js`, `organizer.js`, `verifier.js`, `admin.js`, `users.js`).
+- `git diff --check` réussi (aucune erreur d'espacement/fin de ligne).
+- Suite de tests unitaires et simulation DOM Node.js réussie (`ALL_NODE_TESTS_PASSED`) couvrant :
+  1. Absence de `<script>` inline dans `PageCreateEvent` et initialisation de `#categories-container` + `#preview-img` en mode édition via `Router.navigate`.
+  2. Exécution sans erreur de `approveUser`, `approveUserInTable` et `changeUserRole` dans les contextes DOM de `admin.html` et `admin-users.html`.
+  3. Présence du lien `Utilisateurs` dans `#mobile-menu` uniquement pour le rôle `admin`.
+  4. Restauration après rechargement simulé (F5) de l'événement actif et des scans dans `verifier.js`, puis nettoyage via `changeVerifEvent()` et `logout()`.
+  5. Transitions MPA `window.location.assign` entre `/login` et `/register`.
+- Tests HTTP et API FastAPI avec SQLite en mémoire (`sqlite+aiosqlite:///:memory:`, `backend/omt.db` non modifiée, serveur arrêté après test) réussis (`ALL_HTTP_AND_API_TESTS_PASSED`) : vérification 200 HTML et `data-page` sur les 13 routes documentaires (`/` à `/dashboard/verifier`, incluant `/login`, `/register`, `?event_id=1`), `/api/events`, `/api/auth/login`, `/api/admin/users` (200 avec jeton admin) et `/api/auth/me` (401 sans jeton).
+
+### Limites et suite
+
+- Playwright n'étant pas installé dans l'environnement Python local, le rendu visuel réel et les interactions caméra navigateur n'ont pas été pilotés par navigateur headless (tests effectués via simulation DOM Node.js et requêtes HTTP/API réelles).
+- **Prochaine étape recommandée (Étape 9) :** supprimer `frontend/spa.html` et remplacer `SPAStaticFiles` dans `backend/app/main.py` par un service statique strict + page `404.html`, puis alléger `router.js`.

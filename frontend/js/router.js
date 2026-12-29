@@ -170,7 +170,7 @@ const Router = {
         const currentDocument = document.body?.dataset.page || 'legacy';
         const currentPagePath = window.location.pathname || '/';
         const nextPagePath = nextPath.split('?')[0];
-        const isAuthDocument = currentDocument === 'auth' || authPaths.includes(currentPagePath);
+        const isAuthDocument = ['auth', 'login', 'register'].includes(currentDocument) || authPaths.includes(currentPagePath);
         const targetIsAuthDocument = authPaths.includes(nextPagePath);
         const dedicatedDocumentByPage = {
             home: 'public-home',
@@ -178,6 +178,8 @@ const Router = {
             checkout: 'public-checkout',
             success: 'public-success',
             'ticket-success': 'public-success',
+            login: 'login',
+            register: 'register',
             'dashboard-admin': 'admin',
             'admin-users': 'admin-users',
             'dashboard-orga': 'organizer',
@@ -196,7 +198,7 @@ const Router = {
         const leavesDedicatedDocument = isDedicatedDocument
             && !targetIsAuthDocument
             && !targetDedicatedDocument;
-        const enteringDedicatedAuthDocument = targetIsAuthDocument && currentDocument !== 'auth';
+        const enteringDedicatedAuthDocument = targetIsAuthDocument && !['auth', 'login', 'register'].includes(currentDocument);
 
         // Migrated routes each get a document; other routes keep the legacy SPA.
         if ((switchesDedicatedDocument || leavesDedicatedDocument || enteringDedicatedAuthDocument) && currentPath !== nextPath) {
@@ -246,6 +248,10 @@ const Router = {
                 await apiListEvents();
                 app.innerHTML = PageHome();
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'event-detail':
                 renderLoading("Chargement de l'evenement...");
@@ -255,6 +261,10 @@ const Router = {
                 else OMT_STATE.events.push(eventDetail);
                 app.innerHTML = PageEventDetail(data.eventId);
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'checkout':
                 renderLoading("Preparation du paiement...");
@@ -303,6 +313,10 @@ const Router = {
                 this.replaceCurrentRouteData('checkout', checkoutData);
                 app.innerHTML = PageCheckout(checkoutData);
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'success':
             case 'ticket-success':
@@ -329,10 +343,18 @@ const Router = {
             case 'login':
                 app.innerHTML = PageLogin();
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'register':
                 app.innerHTML = PageRegister();
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'dashboard-orga':
                 renderLoading("Chargement du tableau de bord...");
@@ -343,6 +365,10 @@ const Router = {
                 await apiListTickets();
                 app.innerHTML = PageDashboardOrga();
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'create-event':
                 if (data?.eventId) {
@@ -362,6 +388,10 @@ const Router = {
                     app.innerHTML = PageCreateEvent();
                 }
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'manage-event':
                 renderLoading("Chargement de l'evenement...");
@@ -372,6 +402,10 @@ const Router = {
                 await apiListTickets(data.eventId);
                 app.innerHTML = PageManageEvent(data.eventId);
                 app.classList.remove('loading');
+                if (typeof renderCategories === "function") renderCategories();
+                if (typeof uploadedImageUrl !== "undefined" && uploadedImageUrl && typeof showImagePreview === "function") {
+                    showImagePreview(uploadedImageUrl);
+                }
                 break;
             case 'dashboard-verif':
                 app.innerHTML = PageDashboardVerif();

@@ -253,14 +253,32 @@ async function exportEventAdmin(eventId, format) {
 async function loadAllUsers() {
     try {
         allUsers = await apiListAllUsers();
-        document.getElementById('total-users-count').textContent = allUsers.length;
-        updateUserCounts();
-        displayUsers();
+        const totalEl = document.getElementById('total-users-count');
+        if (totalEl) totalEl.textContent = allUsers.length;
+
+        if (document.getElementById('quick-pending-list')) {
+            renderQuickPending();
+        }
+        if (document.getElementById('users-list-body') && typeof renderUsersTable === "function") {
+            renderUsersTable();
+        }
+
+        const pendingEl = document.getElementById('pending-count');
+        const approvedEl = document.getElementById('approved-count');
+        if (pendingEl && approvedEl) {
+            updateUserCounts();
+        }
+        if (document.getElementById('users-container')) {
+            displayUsers();
+        }
     } catch (err) {
         showToast(err.message || 'Erreur de chargement des utilisateurs', 'error');
-        document.getElementById('users-container').innerHTML = `
-            <p class="text-center text-slate-500 py-8">Erreur de chargement</p>
-        `;
+        const container = document.getElementById('users-container');
+        if (container) {
+            container.innerHTML = `
+                <p class="text-center text-slate-500 py-8">Erreur de chargement</p>
+            `;
+        }
     }
 }
 
@@ -268,8 +286,10 @@ function updateUserCounts() {
     const pending = allUsers.filter(u => !u.is_approved).length;
     const approved = allUsers.filter(u => u.is_approved).length;
 
-    document.getElementById('pending-count').textContent = pending;
-    document.getElementById('approved-count').textContent = approved;
+    const pendingEl = document.getElementById('pending-count');
+    const approvedEl = document.getElementById('approved-count');
+    if (pendingEl) pendingEl.textContent = pending;
+    if (approvedEl) approvedEl.textContent = approved;
 }
 
 function switchAdminTab(tab) {

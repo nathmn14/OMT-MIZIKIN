@@ -85,6 +85,11 @@ function Navbar(showAuth = true) {
                                 Tableau de bord
                             </button>
                             ` : ''}
+                            ${user.role === 'admin' ? `
+                            <button onclick="Router.navigate('admin-users'); closeMobileMenu();" class="bg-blue-50 text-blue-600 px-4 py-3 rounded-lg hover:bg-blue-100 transition font-medium w-full text-left">
+                                Utilisateurs
+                            </button>
+                            ` : ''}
                             <button onclick="logout(); closeMobileMenu();" class="bg-red-500 text-white px-4 py-3 rounded-lg hover:bg-red-600 transition font-medium w-full">
                                 Deconnexion
                             </button>

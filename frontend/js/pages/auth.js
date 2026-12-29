@@ -212,9 +212,14 @@ async function handleRegister(e) {
 
 function logout() {
     OMT_STATE.currentUser = null;
+    OMT_STATE.scans = [];
     saveTokens(null, null);
     localStorage.removeItem("omt_access");
     localStorage.removeItem("omt_refresh");
+    try {
+        sessionStorage.removeItem("omt_verif_selected_event");
+        sessionStorage.removeItem("omt_verif_scans");
+    } catch (e) { }
     Router.navigate('home');
 }
 

@@ -118,7 +118,7 @@ function PageCreateEvent(eventData = null) {
         time = e.time || '';
         location = e.lieu || '';
         desc = e.description || '';
-        ticketCategories = e.categories || [];
+        ticketCategories = (e.categories || []).map(c => ({ ...c }));
         uploadedImageUrl = e.image || null;
     } else {
         const draft = localStorage.getItem('event_draft');
@@ -266,10 +266,6 @@ function PageCreateEvent(eventData = null) {
                     </main>
                 </div>
             </div>
-            <script>
-                setTimeout(renderCategories, 0);
-                if (uploadedImageUrl) setTimeout(() => showImagePreview(uploadedImageUrl), 0);
-            <\/script>
         </div>
     `;
 }

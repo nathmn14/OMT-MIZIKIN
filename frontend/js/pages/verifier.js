@@ -2,8 +2,63 @@
 // PAGES VÉRIFICATEUR
 // ============================================
 
+const VERIF_EVENT_STORAGE_KEY = 'omt_verif_selected_event';
+const VERIF_SCANS_STORAGE_KEY = 'omt_verif_scans';
+
+function loadSelectedVerifEvent() {
+    try {
+        const raw = sessionStorage.getItem(VERIF_EVENT_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const id = Number(parsed?.id);
+        if (Number.isInteger(id) && id > 0) {
+            return { id, titre: String(parsed.titre || '') };
+        }
+    } catch (e) { }
+    return null;
+}
+
+function saveSelectedVerifEvent(eventObj) {
+    try {
+        if (eventObj && eventObj.id) {
+            sessionStorage.setItem(VERIF_EVENT_STORAGE_KEY, JSON.stringify({
+                id: Number(eventObj.id),
+                titre: String(eventObj.titre || '')
+            }));
+        } else {
+            sessionStorage.removeItem(VERIF_EVENT_STORAGE_KEY);
+        }
+    } catch (e) { }
+}
+
+function loadVerifScans(eventId) {
+    if (!eventId) return [];
+    try {
+        const raw = sessionStorage.getItem(VERIF_SCANS_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (parsed && Number(parsed.eventId) === Number(eventId) && Array.isArray(parsed.scans)) {
+            return parsed.scans;
+        }
+    } catch (e) { }
+    return [];
+}
+
+function saveVerifScans() {
+    if (!_selectedVerifEvent?.id) return;
+    try {
+        sessionStorage.setItem(VERIF_SCANS_STORAGE_KEY, JSON.stringify({
+            eventId: Number(_selectedVerifEvent.id),
+            scans: OMT_STATE.scans
+        }));
+    } catch (e) { }
+}
+
 // État global du vérificateur: evénement sélectionné
-let _selectedVerifEvent = null;
+let _selectedVerifEvent = loadSelectedVerifEvent();
+if (_selectedVerifEvent) {
+    OMT_STATE.scans = loadVerifScans(_selectedVerifEvent.id);
+}
 
 function PageDashboardVerif() {
     // Si aucun événement n'est sélectionné, afficher la liste de sélection
@@ -85,12 +140,18 @@ async function loadVerifEvents() {
 
 function selectVerifEvent(eventId, eventTitle) {
     _selectedVerifEvent = { id: eventId, titre: eventTitle };
+    saveSelectedVerifEvent(_selectedVerifEvent);
+    OMT_STATE.scans = loadVerifScans(eventId);
     // Re-rendre la page complète avec le scanner
     Router.navigate('dashboard-verif');
 }
 
 function changeVerifEvent() {
+    if (typeof stopScanner === "function") stopScanner();
     _selectedVerifEvent = null;
+    saveSelectedVerifEvent(null);
+    OMT_STATE.scans = [];
+    try { sessionStorage.removeItem(VERIF_SCANS_STORAGE_KEY); } catch (e) { }
     Router.navigate('dashboard-verif');
 }
 
@@ -205,11 +266,14 @@ function ensurePendingScans() {
     const existingPending = new Set(
         OMT_STATE.scans.filter(s => s.pending).map(s => s.code)
     );
+    let added = false;
     for (const item of OMT_STATE.scanQueue) {
         if (!existingPending.has(item.code)) {
             OMT_STATE.scans.push({ code: item.code, valid: false, pending: true, time: new Date(item.created_at) });
+            added = true;
         }
     }
+    if (added) saveVerifScans();
 }
 
 function updateScanHistory() {
@@ -319,6 +383,7 @@ async function validateTicket(code) {
     if (!isOnline()) {
         enqueueScan(code);
         OMT_STATE.scans.push({ code, valid: false, pending: true, time: new Date() });
+        saveVerifScans();
         updateScanHistory();
         updateSyncButton();
         showToast('Hors ligne: scan en attente de synchronisation', 'info');
@@ -330,12 +395,14 @@ async function validateTicket(code) {
         const idx = OMT_STATE.tickets.findIndex(t => t.id === ticket.id);
         if (idx >= 0) OMT_STATE.tickets[idx] = ticket;
         OMT_STATE.scans.push({ code: ticket.qr_code_data, valid: true, time: new Date() });
+        saveVerifScans();
         await lookupTicket(code);
         updateScanHistory();
         updateSyncButton();
         showToast('Billet valide avec succes', 'success');
     } catch (err) {
         OMT_STATE.scans.push({ code, valid: false, time: new Date() });
+        saveVerifScans();
         updateScanHistory();
         updateSyncButton();
         showToast(err.message || 'Validation impossible', 'error');
@@ -543,6 +610,7 @@ async function syncOfflineScans() {
             }
             return s;
         });
+        saveVerifScans();
         updateScanHistory();
     }
 

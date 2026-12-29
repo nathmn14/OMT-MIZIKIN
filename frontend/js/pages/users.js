@@ -174,7 +174,6 @@ function renderUsersTable() {
 
 async function approveUserInTable(id) {
     await approveUser(id);
-    loadUsersTable();
 }
 
 async function removeUserInTable(id) {
